@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monty Hall</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#f2efe8;color:#0a0a0a;font-family:'IBM Plex Mono',monospace}
+:root{--ink:#0a0a0a;--paper:#f2efe8;--accent:#e8003a;--mid:#888;--border:3px solid #0a0a0a;}
+
+#app{width:100vw;height:100vh;display:grid;grid-template-columns:280px 1fr;grid-template-rows:56px 1fr;}
+
+#topbar{
+  grid-column:1/-1;border-bottom:var(--border);
+  display:flex;align-items:center;padding:0 24px;
+  background:#0a0a0a;color:#f2efe8;
+}
+#topbar h1{font-family:'Archivo Black',sans-serif;font-size:18px;letter-spacing:-.02em;text-transform:uppercase;flex:1;}
+.top-stat{border-left:1px solid rgba(242,239,232,.2);padding:0 18px;height:100%;display:flex;flex-direction:column;justify-content:center;}
+.top-stat .v{font-size:18px;font-weight:700;line-height:1;transition:all .2s;}
+.top-stat .v.sw{color:#f2efe8;}
+.top-stat .v.accent{color:var(--accent);}
+.top-stat .l{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:rgba(242,239,232,.4);margin-top:2px;}
+.track{width:100px;height:4px;background:rgba(242,239,232,.15);margin-left:18px;margin-right:2px;overflow:hidden;display:flex;align-self:center;}
+.track-sw{height:100%;background:var(--accent);transition:width .5s;width:0%;}
+.track-st{height:100%;background:rgba(242,239,232,.3);transition:width .5s;width:0%;}
+
+.btn-reset{
+  margin-left:16px;
+  padding:0 14px;height:32px;
+  font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;
+  background:transparent;color:rgba(242,239,232,.5);
+  border:1px solid rgba(242,239,232,.2);cursor:pointer;
+  transition:all .15s;white-space:nowrap;
+}
+.btn-reset:hover{color:#f2efe8;border-color:rgba(242,239,232,.6);}
+.btn-reset:active{background:rgba(242,239,232,.08);}
+
+#sidebar{border-right:var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.side-block{border-bottom:var(--border);padding:18px 20px;}
+.side-block:last-child{border-bottom:none;}
+.side-label{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--mid);margin-bottom:10px;}
+.big-num{font-family:'Archivo Black',sans-serif;font-size:clamp(2rem,3.5vw,3rem);line-height:1;letter-spacing:-.03em;}
+.big-num.red{color:var(--accent);}
+.big-num.gray{color:#bbb;}
+.sub{font-size:11px;color:var(--mid);margin-top:4px;}
+.insight{font-size:11px;line-height:1.6;color:var(--ink);border-left:3px solid var(--ink);padding-left:10px;margin-top:8px;}
+
+.sim-row{display:flex;gap:8px;margin-top:10px;}
+input[type=range]{flex:1;accent-color:var(--ink);height:3px;cursor:pointer;}
+.sim-n{font-size:11px;min-width:36px;font-weight:700;}
+.btn-sim{width:100%;padding:9px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;border:var(--border);transition:all .12s;font-weight:700;margin-top:7px;}
+.btn-sim-sw{background:var(--ink);color:var(--paper);}
+.btn-sim-sw:hover{background:#333;}
+.btn-sim-st{background:transparent;color:var(--ink);}
+.btn-sim-st:hover{background:rgba(0,0,0,.06);}
+
+/* MATH PANEL */
+.math-block{flex:1;padding:18px 20px;overflow:auto;display:flex;flex-direction:column;gap:10px;}
+.math-title{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--mid);margin-bottom:4px;}
+.code-line{font-size:10px;line-height:1.7;color:var(--ink);background:#e8e4dc;padding:8px 10px;border-left:2px solid var(--ink);}
+.code-line .kw{color:var(--accent);}
+.code-line .cm{color:var(--mid);font-style:italic;}
+.math-note{font-size:10px;line-height:1.6;color:#555;}
+.math-table{width:100%;border-collapse:collapse;font-size:10px;margin-top:2px;}
+.math-table th{background:var(--ink);color:var(--paper);padding:5px 8px;text-align:left;font-weight:700;letter-spacing:.05em;}
+.math-table td{padding:5px 8px;border-bottom:1px solid #d8d4cc;}
+.math-table tr:last-child td{border-bottom:none;}
+.math-table .win{color:#1a7a40;font-weight:700;}
+.math-table .lose{color:var(--accent);font-weight:700;}
+
+#main{display:flex;flex-direction:column;overflow:hidden;}
+#phase-msg{border-bottom:var(--border);padding:0 32px;height:48px;display:flex;align-items:center;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mid);}
+#phase-msg span{transition:opacity .2s;}
+
+#doors-area{flex:1;display:flex;border-bottom:var(--border);overflow:hidden;}
+.door{flex:1;border-right:var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative;background:var(--paper);transition:background .15s;overflow:hidden;}
+.door:last-child{border-right:none;}
+.door::after{content:'';position:absolute;inset:0;background:var(--ink);opacity:0;transition:opacity .12s;pointer-events:none;}
+.door:hover:not(.no-click)::after{opacity:.04;}
+.door:active:not(.no-click)::after{opacity:.09;}
+.door.selected{background:#e8f0ff;}
+.door.selected::before{content:'YOUR PICK';position:absolute;top:0;left:0;right:0;background:var(--ink);color:var(--paper);font-size:9px;letter-spacing:.18em;text-align:center;padding:6px 0;font-weight:700;}
+.door.revealed{background:#f5f5f2;cursor:default;}
+.door.winner{background:#d6f5e0;}
+.door.winner::before{content:'CAR';position:absolute;top:0;left:0;right:0;background:#1a7a40;color:#fff;font-size:9px;letter-spacing:.18em;text-align:center;padding:6px 0;font-weight:700;}
+.door.loser{background:#fde8e6;}
+.door.loser.selected::before{background:var(--accent);}
+.door-number{font-family:'Archivo Black',sans-serif;font-size:clamp(5rem,12vw,9rem);line-height:1;color:var(--ink);letter-spacing:-.04em;transition:color .2s;user-select:none;}
+.door.revealed .door-number{color:#ccc;}
+.door-content{font-size:clamp(2.5rem,6vw,5rem);position:absolute;bottom:18%;transform:translateY(20px);opacity:0;transition:opacity .35s,transform .35s cubic-bezier(.34,1.56,.64,1);}
+.door-content.show{opacity:1;transform:translateY(0);}
+.door-name{position:absolute;bottom:0;left:0;right:0;border-top:2px solid rgba(0,0,0,.08);text-align:center;padding:10px;font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--mid);}
+
+#action-row{height:80px;display:flex;align-items:center;padding:0 32px;gap:16px;}
+#action-msg{flex:1;font-family:'Archivo Black',sans-serif;font-size:clamp(1rem,2vw,1.4rem);letter-spacing:-.02em;opacity:0;transform:translateX(-8px);transition:opacity .3s,transform .3s;}
+#action-msg.show{opacity:1;transform:none;}
+#action-msg.win{color:#1a7a40;}
+#action-msg.lose{color:var(--accent);}
+.choice-btns{display:flex;gap:10px;}
+.btn{padding:14px 28px;font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;cursor:pointer;border:var(--border);transition:all .12s;white-space:nowrap;}
+.btn-yes{background:var(--ink);color:var(--paper);}
+.btn-yes:hover{background:#333;}
+.btn-no{background:transparent;color:var(--ink);}
+.btn-no:hover{background:rgba(0,0,0,.06);}
+.btn-again{background:transparent;color:var(--mid);border-color:#ccc;font-size:11px;padding:10px 20px;}
+.btn-again:hover{color:var(--ink);border-color:var(--ink);}
+
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+.cursor{display:inline-block;animation:blink 1s infinite;margin-left:1px;}
+@keyframes numUp{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+.num-pop{animation:numUp .2s ease-out;}
+
+@media(max-width:700px){
+  #app{grid-template-columns:1fr;grid-template-rows:56px 1fr;}
+  #sidebar{display:none;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="topbar">
+    <h1>Monty Hall<span class="cursor">_</span></h1>
+    <div class="track"><div class="track-sw" id="track-sw"></div><div class="track-st" id="track-st"></div></div>
+    <div class="top-stat"><div class="v sw" id="sw-rate">—</div><div class="l">Switch rate</div></div>
+    <div class="top-stat"><div class="v accent" id="sw-w">0</div><div class="l">Switch wins</div></div>
+    <div class="top-stat"><div class="v" id="st-w">0</div><div class="l">Stay wins</div></div>
+    <div class="top-stat"><div class="v" id="tot">0</div><div class="l">Total</div></div>
+    <button class="btn-reset" onclick="resetStats()">Reset trials</button>
+  </div>
+
+  <div id="sidebar">
+    <div class="side-block">
+      <div class="side-label">If you switch</div>
+      <div class="big-num red">66.7%</div>
+      <div class="sub">win probability</div>
+    </div>
+    <div class="side-block">
+      <div class="side-label">If you stay</div>
+      <div class="big-num gray">33.3%</div>
+      <div class="sub">win probability</div>
+      <div class="insight">Your first pick locks at 1/3. The host's reveal concentrates the remaining 2/3 onto the other door.</div>
+    </div>
+    <div class="side-block">
+      <div class="side-label">Simulate</div>
+      <div class="sim-row">
+        <input type="range" id="sim-n" min="10" max="2000" step="10" value="500">
+        <span class="sim-n" id="sim-lbl">500</span>
+      </div>
+      <button class="btn-sim btn-sim-sw" onclick="sim('switch')">Run × switch</button>
+      <button class="btn-sim btn-sim-st" onclick="sim('stay')">Run × stay</button>
+    </div>
+    <div class="math-block">
+      <div class="math-title">How the code works</div>
+
+      <div class="math-note">1. Place car + pick randomly — independent.</div>
+      <div class="code-line"><span class="kw">const</span> car = rnd(3), pick = rnd(3);</div>
+
+      <div class="math-note">2. Host filters: neither player's pick nor the car.</div>
+      <div class="code-line"><span class="kw">const</span> others = [0,1,2]<br>&nbsp;&nbsp;.filter(d => d !== pick<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &amp;&amp; d !== car);<br><span class="kw">const</span> rev = others[rnd(others.length)];<br><span class="cm">// host is forced — never random</span></div>
+
+      <div class="math-note">3. Switching = the one remaining door.</div>
+      <div class="code-line"><span class="kw">const</span> sw = [0,1,2].filter(<br>&nbsp;&nbsp;d => d !== pick &amp;&amp; d !== rev)[0];<br><span class="kw">const</span> won = (switch ? sw : pick) === car;</div>
+
+      <div class="math-note">Why it converges to 67% — no math hardcoded:</div>
+      <table class="math-table">
+        <tr><th>First pick</th><th>Switch result</th></tr>
+        <tr><td>Correct (1/3)</td><td class="lose">Lose</td></tr>
+        <tr><td>Wrong (2/3)</td><td class="win">Win</td></tr>
+      </table>
+      <div class="math-note">Switching wins whenever you were wrong first — which happens 2 out of 3 times.</div>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="phase-msg"><span id="msg-txt">PICK A DOOR TO BEGIN</span></div>
+    <div id="doors-area">
+      <div class="door" id="d0" onclick="pick(0)">
+        <div class="door-number">1</div>
+        <div class="door-content" id="c0"></div>
+        <div class="door-name">Door one</div>
+      </div>
+      <div class="door" id="d1" onclick="pick(1)">
+        <div class="door-number">2</div>
+        <div class="door-content" id="c1"></div>
+        <div class="door-name">Door two</div>
+      </div>
+      <div class="door" id="d2" onclick="pick(2)">
+        <div class="door-number">3</div>
+        <div class="door-content" id="c2"></div>
+        <div class="door-name">Door three</div>
+      </div>
+    </div>
+    <div id="action-row">
+      <div id="action-msg"></div>
+      <div class="choice-btns" id="choice-btns"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let G={car:-1,pick:-1,rev:-1,phase:'pick'};
+let S={sw:{w:0,t:0},st:{w:0,t:0}};
+function rnd(n){return Math.floor(Math.random()*n);}
+
+function newGame(){
+  G={car:rnd(3),pick:-1,rev:-1,phase:'pick'};
+  for(let i=0;i<3;i++){
+    const d=document.getElementById('d'+i);
+    const c=document.getElementById('c'+i);
+    d.className='door';d.onclick=()=>pick(i);
+    c.textContent='';c.className='door-content';
+  }
+  setMsg('PICK A DOOR TO BEGIN');
+  setAction('','');
+}
+
+function setMsg(t){
+  const el=document.getElementById('msg-txt');
+  el.style.opacity='0';
+  setTimeout(()=>{el.textContent=t;el.style.opacity='1';},150);
+}
+
+function setAction(msg,cls,btns=''){
+  const am=document.getElementById('action-msg');
+  const cb=document.getElementById('choice-btns');
+  am.classList.remove('show','win','lose');
+  setTimeout(()=>{
+    am.textContent=msg;
+    if(cls)am.classList.add(cls);
+    am.classList.add('show');
+    cb.innerHTML=btns;
+  },200);
+}
+
+function pick(i){
+  if(G.phase!=='pick')return;
+  G.phase='reveal';G.pick=i;
+  const others=[0,1,2].filter(d=>d!==i&&d!==G.car);
+  G.rev=others[rnd(others.length)];
+  for(let j=0;j<3;j++){
+    document.getElementById('d'+j).classList.add('no-click');
+    document.getElementById('d'+j).onclick=null;
+  }
+  document.getElementById('d'+i).classList.add('selected');
+  setTimeout(()=>{
+    const rd=document.getElementById('d'+G.rev);
+    rd.classList.add('revealed');
+    const rc=document.getElementById('c'+G.rev);
+    rc.textContent='🐐';rc.classList.add('show');
+    setMsg('HOST REVEALS A GOAT — SWITCH OR STAY?');
+    setAction('What do you do?','',
+      `<button class="btn btn-yes" onclick="resolve('switch')">Switch</button>
+       <button class="btn btn-no" onclick="resolve('stay')">Stay</button>`);
+  },400);
+}
+
+function resolve(choice){
+  G.phase='result';
+  document.getElementById('choice-btns').innerHTML='';
+  const sw=[0,1,2].filter(d=>d!==G.pick&&d!==G.rev)[0];
+  const final=choice==='switch'?sw:G.pick;
+  const won=final===G.car;
+  if(choice==='switch'){S.sw.t++;if(won)S.sw.w++;}
+  else{S.st.t++;if(won)S.st.w++;}
+  for(let i=0;i<3;i++){
+    const c=document.getElementById('c'+i);
+    const d=document.getElementById('d'+i);
+    c.textContent=G.car===i?'🚗':'🐐';
+    c.classList.add('show');
+    if(i===G.car)d.classList.add('winner');
+    else if(i===G.pick&&!won)d.classList.add('loser');
+  }
+  setMsg((won?'YOU WON THE CAR.':'JUST A GOAT.')+' (YOU CHOSE TO '+choice.toUpperCase()+')');
+  setAction(won?'Winner.':'Unlucky.',won?'win':'lose',
+    `<button class="btn btn-again" onclick="newGame()">Play again</button>`);
+  updateStats();
+}
+
+function sim(choice){
+  const n=parseInt(document.getElementById('sim-n').value);
+  for(let g=0;g<n;g++){
+    const car=rnd(3),pick=rnd(3);
+    const others=[0,1,2].filter(d=>d!==pick&&d!==car);
+    const rev=others[rnd(others.length)];
+    const sw=[0,1,2].filter(d=>d!==pick&&d!==rev)[0];
+    const won=(choice==='switch'?sw:pick)===car;
+    if(choice==='switch'){S.sw.t++;if(won)S.sw.w++;}
+    else{S.st.t++;if(won)S.st.w++;}
+  }
+  updateStats();
+}
+
+function resetStats(){
+  S={sw:{w:0,t:0},st:{w:0,t:0}};
+  ['sw-w','st-w','tot'].forEach(id=>pop(id,0));
+  pop('sw-rate','—');
+  document.getElementById('track-sw').style.width='0%';
+  document.getElementById('track-st').style.width='0%';
+}
+
+function pop(id,val){
+  const el=document.getElementById(id);
+  el.textContent=val;
+  el.classList.remove('num-pop');
+  void el.offsetWidth;
+  el.classList.add('num-pop');
+}
+
+function updateStats(){
+  const swT=S.sw.t,stT=S.st.t,tot=swT+stT;
+  pop('sw-w',S.sw.w);pop('st-w',S.st.w);pop('tot',tot);
+  const rate=swT?(S.sw.w/swT*100).toFixed(1)+'%':'—';
+  pop('sw-rate',rate);
+  const swP=tot?S.sw.w/tot*100:0;
+  const stP=tot?S.st.w/tot*100:0;
+  document.getElementById('track-sw').style.width=swP.toFixed(1)+'%';
+  document.getElementById('track-st').style.width=stP.toFixed(1)+'%';
+}
+
+document.getElementById('sim-n').addEventListener('input',e=>{
+  document.getElementById('sim-lbl').textContent=e.target.value;
+});
+
+newGame();
+</script>
+</body>
+</html>
